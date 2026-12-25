@@ -31,7 +31,7 @@
 Требуются Windows, Node.js 22+ и Git.
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/OpenRuAI.git
+git clone https://github.com/Topax558/OpenRuAI.git
 cd OpenRuAI
 npm install
 npm run build
