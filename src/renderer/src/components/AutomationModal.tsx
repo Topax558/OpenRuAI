@@ -45,7 +45,7 @@ export function AutomationModal({ settings, state, onClose, onSave }: Automation
           <span className="mt-1 block text-[9px] text-slate-500">Отключение после закрытия всех приложений</span>
         </span>
         <input type="checkbox" className="peer sr-only" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />
-        <span className="mini-switch peer-checked:bg-violet-500 peer-checked:after:translate-x-4" />
+        <span className="mini-switch peer-checked:bg-emerald-500 peer-checked:after:translate-x-4" />
       </label>
 
       <div className="mb-2 mt-4 flex items-center justify-between">
@@ -57,8 +57,8 @@ export function AutomationModal({ settings, state, onClose, onSave }: Automation
           const checked = selected.some((item) => item.toLowerCase() === name.toLowerCase())
           const running = state.runningProcesses.includes(name.toLowerCase())
           return (
-            <label key={name} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 transition ${checked ? 'border-violet-400/25 bg-violet-500/8' : 'border-white/5 bg-white/2 hover:bg-white/4'}`}>
-              <input type="checkbox" checked={checked} onChange={() => toggleProcess(name)} className="h-4 w-4 rounded accent-violet-500" />
+            <label key={name} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 transition ${checked ? 'border-emerald-400/25 bg-emerald-500/8' : 'border-white/5 bg-white/2 hover:bg-white/4'}`}>
+              <input type="checkbox" checked={checked} onChange={() => toggleProcess(name)} className="h-4 w-4 rounded accent-emerald-500" />
               <span className="flex-1 text-[11px] text-slate-300">{name}</span>
               <span className={`flex items-center gap-1 text-[8px] ${running ? 'text-emerald-400' : 'text-slate-600'}`}>
                 <span className={`h-1.5 w-1.5 rounded-full ${running ? 'bg-emerald-400' : 'bg-slate-700'}`} />

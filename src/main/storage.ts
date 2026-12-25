@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { constants } from 'node:fs'
+import { copyFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { DEFAULT_DOMAINS, MEDIA_DOMAINS, TELEGRAM_DOMAINS, type AppSettings } from '../shared/types'
 
 export const DEFAULT_SETTINGS: AppSettings = {
+  theme: 'system',
   subscriptionUrl: '',
   domains: [...DEFAULT_DOMAINS],
   processes: [],
@@ -25,8 +27,15 @@ export class StorageService {
     this.logPath = join(dataDirectory, 'sing-box.log')
   }
 
-  async init(): Promise<void> {
+  async init(legacyDataDirectory?: string): Promise<void> {
     await mkdir(this.dataDirectory, { recursive: true })
+    if (legacyDataDirectory && legacyDataDirectory !== this.dataDirectory) {
+      try {
+        await copyFile(join(legacyDataDirectory, 'settings.json'), this.settingsPath, constants.COPYFILE_EXCL)
+      } catch (error) {
+        if (!['ENOENT', 'EEXIST'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error
+      }
+    }
     try {
       const stored = JSON.parse(await readFile(this.settingsPath, 'utf8')) as Partial<AppSettings>
       this.settings = this.normalizeSettings({ ...this.settings, ...stored })
@@ -55,6 +64,7 @@ export class StorageService {
 
   private normalizeSettings(settings: Partial<AppSettings>): AppSettings {
     return {
+      theme: ['dark', 'light', 'system'].includes(settings.theme ?? '') ? settings.theme! : 'system',
       subscriptionUrl: typeof settings.subscriptionUrl === 'string' ? settings.subscriptionUrl.trim() : '',
       domains: normalizeDomains([
         ...(Array.isArray(settings.domains) ? settings.domains : DEFAULT_DOMAINS),

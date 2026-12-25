@@ -12,7 +12,7 @@ export function IconButton({ label, children, active, className = '', ...props }
       type="button"
       aria-label={label}
       title={label}
-      className={`no-drag inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-white/8 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-40 ${active ? 'bg-violet-500/15 text-violet-300' : ''} ${className}`}
+      className={`no-drag inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-white/8 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-40 ${active ? 'bg-emerald-500/15 text-emerald-400' : ''} ${className}`}
       {...props}
     >
       {children}

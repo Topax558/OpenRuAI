@@ -3,6 +3,8 @@ out/
 release/
 dist/
 .runtime-check/
+.npm-cache/
+.tmp/
 .env
 *.log
 *.local.json

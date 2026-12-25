@@ -24,9 +24,9 @@ export function Modal({ title, subtitle, icon, children, onClose, busy }: ModalP
     <div className="modal-backdrop absolute inset-0 z-40 flex items-center justify-center bg-black/65 p-3 backdrop-blur-md" onMouseDown={(event) => {
       if (event.target === event.currentTarget && !busy) onClose?.()
     }}>
-      <section className="modal-panel flex max-h-full w-full flex-col overflow-hidden rounded-[22px] border border-white/10 bg-[#11151f] shadow-2xl shadow-black/60">
+      <section className="modal-panel flex max-h-full w-full flex-col overflow-hidden rounded-[12px] border border-white/10 bg-[#11151f]">
         <header className="flex shrink-0 items-center gap-3 border-b border-white/6 px-4 py-3.5">
-          <span className="card-icon h-9 w-9 bg-violet-500/12 text-violet-300">{icon}</span>
+          <span className="card-icon h-9 w-9 bg-emerald-500/12 text-emerald-400">{icon}</span>
           <div className="min-w-0 flex-1">
             <h2 className="text-[13px] font-semibold text-slate-100">{title}</h2>
             <p className="mt-0.5 text-[9px] leading-3 text-slate-500">{subtitle}</p>

@@ -1,8 +1,9 @@
-import { ExternalLink, FolderOpen, LoaderCircle, Route, Send, ShieldCheck } from 'lucide-react'
+import { ExternalLink, FolderOpen, LoaderCircle, Monitor, Moon, Route, Send, ShieldCheck, Sun, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import type { AppPaths, AppSettings, TunnelState } from '../../../shared/types'
+import type { AppPaths, AppSettings, ThemeMode, TunnelState } from '../../../shared/types'
 import { errorText } from '../lib/errors'
 import { Modal } from './Modal'
+import { SubscriptionInput } from './SubscriptionInput'
 
 interface RoutesModalProps {
   settings: AppSettings
@@ -48,18 +49,23 @@ export function RoutesModal({ settings, state, paths, onClose, onSave }: RoutesM
   return (
     <Modal title="Настройки и маршруты" subtitle="Только перечисленное идёт через прокси" icon={<Route size={18} />} onClose={onClose} busy={busy}>
       <div>
+        <span className="form-label mb-2 block">Тема интерфейса</span>
+        <div className="theme-options" role="group" aria-label="Тема интерфейса">
+          {([['dark', 'Тёмная', Moon], ['light', 'Светлая', Sun], ['system', 'Системная', Monitor]] as const).map(([mode, label, Icon]) => (
+            <button key={mode} type="button" className={`theme-option ${settings.theme === mode ? 'is-selected' : ''}`} onClick={() => void onSave({ theme: mode as ThemeMode }, false)}>
+              <Icon size={12} /> {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-4">
         <label htmlFor="subscription-url" className="form-label mb-2 block">Ссылка на Happ-подписку</label>
-        <input
-          id="subscription-url"
-          type="url"
-          value={subscriptionUrl}
-          onChange={(event) => setSubscriptionUrl(event.target.value)}
-          placeholder="https://…"
-          spellCheck={false}
-          autoComplete="off"
-          className="form-input font-mono text-[10px]"
-        />
-        <p className="form-hint">Поддерживаются Happ/Xray JSON и Base64. При подключении выбирается самый быстрый рабочий сервер подписки.</p>
+        <SubscriptionInput id="subscription-url" value={subscriptionUrl} onChange={setSubscriptionUrl} />
+        <button type="button" onClick={() => setSubscriptionUrl('')} disabled={!subscriptionUrl} className="secondary-button danger-button mt-2">
+          <Trash2 size={11} /> Стереть ключ
+        </button>
+        <p className="form-hint">Поддерживаются Happ/Xray JSON и Base64. Сохранение пустого поля отключит туннель и вернёт онбординг при следующем запуске.</p>
       </div>
 
       <label htmlFor="domains" className="form-label mb-2 mt-4 block">Домены через туннель</label>
@@ -70,8 +76,8 @@ export function RoutesModal({ settings, state, paths, onClose, onSave }: RoutesM
       <textarea id="processes" rows={3} value={processes} onChange={(event) => setProcesses(event.target.value)} placeholder={'Code.exe\nCursor.exe'} spellCheck={false} className="form-input form-textarea font-mono text-[10px]" />
       <p className="form-hint">Имя .exe на строку. Эти же процессы доступны как триггеры автоматизации.</p>
 
-      <div className="mt-4 flex items-center gap-2 rounded-xl border border-sky-400/10 bg-sky-400/5 px-3 py-2.5">
-        <Send size={14} className="shrink-0 text-sky-300" />
+      <div className="mt-4 flex items-center gap-2 rounded-xl border border-emerald-400/10 bg-emerald-400/5 px-3 py-2.5">
+        <Send size={14} className="shrink-0 text-emerald-400" />
         <div>
           <div className="text-[10px] font-medium text-slate-200">Telegram включён в обход</div>
           <div className="mt-0.5 text-[8px] text-slate-500">Домены и официальные IP-подсети → PROXY</div>

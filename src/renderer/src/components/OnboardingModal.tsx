@@ -1,7 +1,8 @@
-import { Clipboard, LoaderCircle, Sparkles } from 'lucide-react'
+import { LoaderCircle, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { errorText } from '../lib/errors'
 import { Modal } from './Modal'
+import { SubscriptionInput } from './SubscriptionInput'
 
 interface OnboardingModalProps {
   onContinue: (subscriptionUrl: string) => Promise<void>
@@ -49,23 +50,7 @@ export function OnboardingModal({ onContinue, onClose }: OnboardingModalProps) {
           Для стабильной работы ИИ-сервисов, YouTube, Discord и WhatsApp без капчи и обрывов вставьте ссылку на вашу подписку (поддерживаются подписки Happ / VLESS / Trojan).
         </p>
         <label htmlFor="onboarding-subscription" className="form-label mb-2 block">URL подписки</label>
-        <div className="relative">
-          <input
-            id="onboarding-subscription"
-            type="url"
-            value={url}
-            onChange={(event) => setUrl(event.target.value)}
-            placeholder="https://…"
-            spellCheck={false}
-            autoComplete="off"
-            autoFocus
-            disabled={busy}
-            className="form-input pr-11 font-mono text-[10px]"
-          />
-          <button type="button" onClick={() => void paste()} disabled={busy} aria-label="Вставить из буфера обмена" title="Вставить из буфера обмена" className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition hover:bg-white/8 hover:text-slate-100 disabled:opacity-40">
-            <Clipboard size={14} />
-          </button>
-        </div>
+        <SubscriptionInput id="onboarding-subscription" value={url} onChange={setUrl} disabled={busy} autoFocus onPaste={() => void paste()} />
         <p className="mt-2 text-[8px] text-slate-600">Подписка загружается с User-Agent: Happ/1.0</p>
         {error && <div className="form-error">{error}</div>}
         <button type="submit" disabled={busy || !url.trim()} className="primary-button mt-5 w-full">

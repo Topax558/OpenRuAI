@@ -14,15 +14,16 @@
 - **Автоматический выбор сервера** — проверка узлов подписки и переключение при сбоях.
 - **Discord и WhatsApp** — маршрутизация TCP/UDP процессов `Discord.exe` и `WhatsApp.exe` для звонков и демонстрации экрана при поддержке UDP вашим сервером.
 - **Автоматизация** — включение туннеля при запуске `Code.exe`, `Discord.exe`, `Cursor.exe` и других выбранных приложений, отключение после их закрытия.
-- **Локальные настройки** — ссылка подписки хранится только в `%APPDATA%\OpenRuAI` на вашем компьютере.
+- **Локальные настройки** — хранение в `%APPDATA%\OpenRuAI` или в переносной папке `Data` рядом с приложением.
 - **Безопасное завершение** — остановка `sing-box` и восстановление маршрутов при выходе.
 
 ## Установка
 
 1. Скачайте **OpenRuAI Setup.exe** из раздела [Releases](../../releases/latest).
 2. Запустите установщик и подтвердите права администратора через UAC — они нужны для TUN-адаптера.
-3. При первом запуске вставьте ссылку на вашу подписку Happ и нажмите **«Сохранить и начать»**.
-4. Включите туннель главной кнопкой.
+3. Выберите хранение настроек: стандартно в AppData или в папке `Data` рядом с приложением. При выборе портативного режима существующие настройки автоматически копируются из AppData.
+4. При первом запуске вставьте ссылку на вашу подписку Happ и нажмите **«Сохранить и начать»**.
+5. Включите туннель главной кнопкой.
 
 Требуется **Windows 10/11 x64**. Node.js и дополнительные компоненты для установленной версии не нужны. Предустановленной подписки нет.
 
@@ -45,7 +46,7 @@ npm run build
 npm run dist
 ```
 
-Готовый файл появится в `release/OpenRuAI Setup 15.0.0.exe`.
+Готовый файл появится в `release/OpenRuAI Setup 16.0.0.exe`.
 
 Для разработки используйте `npm run dev`. Для работы TUN терминал или приложение должны быть запущены от имени администратора.
 
@@ -68,6 +69,10 @@ OpenRuAI/
 └── README.md
 ```
 
+## Поддержать проект
+
+Если OpenRuAI оказался полезен, вы можете [поддержать автора через DonationAlerts](https://www.donationalerts.com/r/topax558).
+
 ## Disclaimer
 
 Инструмент предназначен исключительно для оптимизации сетевой маршрутизации и тестирования соединений. Пользователь отвечает за выбор подписки, соблюдение условий её провайдера и применимых правил использования сетевых сервисов.
@@ -77,5 +82,7 @@ OpenRuAI/
 **OpenRuAI** is a lightweight Windows split-tunneling widget powered by sing-box. It routes selected AI services, YouTube, Discord, WhatsApp and Telegram through your Happ/VLESS/Trojan subscription while keeping games and other traffic direct.
 
 Download the installer from **Releases**, paste your subscription URL, and toggle the connection. To build from source, run `npm install` and `npm run dist`.
+
+[Support the project via DonationAlerts](https://www.donationalerts.com/r/topax558).
 
 Licensed under the [MIT License](LICENSE).

@@ -112,7 +112,13 @@ export class TunnelController {
         if (!['https:', 'http:'].includes(subscription.protocol)) throw new Error('Подписка должна начинаться с https:// или http://.')
       }
       const previous = this.storage.getSettings()
-      const settings = await this.storage.updateSettings(patch)
+      const effectivePatch = { ...patch }
+      if (typeof patch.subscriptionUrl === 'string' && !patch.subscriptionUrl.trim()) {
+        effectivePatch.automationEnabled = false
+        this.state.manualEnabled = false
+        this.state.automationActive = false
+      }
+      const settings = await this.storage.updateSettings(effectivePatch)
       const routesChanged =
         previous.subscriptionUrl !== settings.subscriptionUrl ||
         JSON.stringify(previous.domains) !== JSON.stringify(settings.domains) ||

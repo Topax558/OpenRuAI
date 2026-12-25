@@ -1,6 +1,7 @@
-import { Bot, ChevronRight, Route, ShieldCheck, SlidersHorizontal, Sparkles } from 'lucide-react'
+import { Bot, ChevronRight, Heart, Route, ShieldCheck, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import type { AppPaths, AppSettings, TunnelState } from '../../shared/types'
+import type { AppPaths, AppSettings, ThemeMode, TunnelState } from '../../shared/types'
+import { DONATION_URL } from '../../shared/config'
 import { AutomationModal } from './components/AutomationModal'
 import { IconButton } from './components/IconButton'
 import { OnboardingModal } from './components/OnboardingModal'
@@ -41,6 +42,17 @@ export default function App() {
       unsubscribe()
     }
   }, [])
+
+  useEffect(() => {
+    const theme = settings?.theme ?? 'system'
+    const media = window.matchMedia('(prefers-color-scheme: light)')
+    const apply = () => {
+      document.documentElement.dataset.theme = theme === 'system' ? (media.matches ? 'light' : 'dark') : theme
+    }
+    apply()
+    media.addEventListener('change', apply)
+    return () => media.removeEventListener('change', apply)
+  }, [settings?.theme])
 
   useEffect(() => {
     if (state?.error) setToast(state.error)
@@ -84,6 +96,13 @@ export default function App() {
     }
   }
 
+  const cycleTheme = () => {
+    if (!settings) return
+    const modes: ThemeMode[] = ['dark', 'light', 'system']
+    const theme = modes[(modes.indexOf(settings.theme) + 1) % modes.length]
+    void saveSettings({ theme }, false)
+  }
+
   const completeOnboarding = async (subscriptionUrl: string) => {
     setSettings(await window.openruai.updateSettings({ subscriptionUrl }))
     setToast('Подписка сохранена. Теперь можно включить туннель.')
@@ -102,7 +121,7 @@ export default function App() {
 
   return (
     <div className="widget-shell flex h-full flex-col">
-      <TitleBar />
+      <TitleBar theme={settings?.theme ?? 'system'} onCycleTheme={cycleTheme} />
       <main className="flex min-h-0 flex-1 flex-col px-5 pb-4">
         <header className="flex h-[68px] shrink-0 items-center justify-center gap-3">
           <span className="logo-tile"><Sparkles size={27} strokeWidth={1.9} /></span>
@@ -115,7 +134,7 @@ export default function App() {
         <div className={`mt-2 text-center text-[11px] font-medium tracking-wide ${status === 'connected' ? 'text-emerald-400' : status === 'error' ? 'text-rose-300' : 'text-slate-500'}`}>
           {statusText}
         </div>
-        {state?.automationActive && <div className="mt-1 text-center text-[8px] text-violet-300">Автоматически: {state.activeProcesses.join(', ')}</div>}
+        {state?.automationActive && <div className="mt-1 text-center text-[8px] text-emerald-400">Автоматически: {state.activeProcesses.join(', ')}</div>}
 
         <div className="mt-3 shrink-0">
           <PowerSwitch status={status} disabled={togglePending && status !== 'connecting'} onToggle={() => void toggleTunnel()} />
@@ -133,7 +152,7 @@ export default function App() {
               if (event.key === 'Enter' && event.target === event.currentTarget) setModal('automation')
             }}
           >
-            <span className="card-icon bg-violet-500/12 text-violet-300"><Bot size={19} /></span>
+            <span className="card-icon bg-emerald-500/12 text-emerald-400"><Bot size={19} /></span>
             <div className="min-w-0 flex-1">
               <div className="card-eyebrow">Автоматизация</div>
               <div className="mt-0.5 text-[12px] font-semibold text-slate-200">
@@ -148,7 +167,7 @@ export default function App() {
               role="switch"
               aria-checked={settings?.automationEnabled ?? false}
               aria-label="Включить автоматизацию"
-              className={`mini-switch shrink-0 ${settings?.automationEnabled ? 'bg-violet-500 after:translate-x-4' : ''}`}
+              className={`mini-switch shrink-0 ${settings?.automationEnabled ? 'bg-emerald-500 after:translate-x-4' : ''}`}
               onClick={(event) => {
                 event.stopPropagation()
                 if (settings) void saveSettings({ automationEnabled: !settings.automationEnabled }, false)
@@ -158,7 +177,7 @@ export default function App() {
           </div>
 
           <button type="button" className="widget-card flex w-full items-center gap-3 px-3.5 py-3 text-left" onClick={() => setModal('routes')}>
-            <span className="card-icon bg-sky-500/12 text-sky-300"><SlidersHorizontal size={18} /></span>
+            <span className="card-icon bg-emerald-500/12 text-emerald-400"><SlidersHorizontal size={18} /></span>
             <span className="min-w-0 flex-1">
               <span className="card-eyebrow block">Настройки и маршруты</span>
               <span className="mt-0.5 block text-[12px] font-semibold text-slate-200">
@@ -174,9 +193,14 @@ export default function App() {
           </button>
         </div>
 
-        <footer className="mt-auto flex items-center justify-center gap-1.5 pt-3 text-[8px] tracking-wide text-slate-600">
-          <ShieldCheck size={11} />
-          Выбранное — PROXY · Остальное — DIRECT
+        <footer className="mt-auto flex flex-col items-center gap-1 pt-2">
+          <div className="flex items-center gap-1.5 text-[8px] tracking-wide text-slate-600">
+            <ShieldCheck size={11} />
+            Выбранное — PROXY · Остальное — DIRECT
+          </div>
+          <button type="button" className="donation-link" onClick={() => void window.openruai.openExternal(DONATION_URL)}>
+            <Heart size={11} /> Поддержать проект
+          </button>
         </footer>
       </main>
 
@@ -194,7 +218,7 @@ export default function App() {
           <button type="button" onClick={() => setToast('')} className="w-full text-left">{toast}</button>
         </div>
       )}
-      {!state && <div className="absolute inset-0 flex items-center justify-center rounded-[24px] bg-[#0c0f16] text-xs text-slate-500"><IconButton label="Загрузка" disabled><Route /></IconButton></div>}
+      {!state && <div className="absolute inset-0 flex items-center justify-center rounded-[12px] bg-[#0D0E11] text-xs text-slate-500"><IconButton label="Загрузка" disabled><Route /></IconButton></div>}
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { app, BrowserWindow, dialog, Menu, nativeImage, Tray } from 'electron'
-import { join } from 'node:path'
+import { existsSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { TunnelController } from './controller'
 import { registerIpcHandlers } from './ipc'
 import { StorageService } from './storage'
@@ -117,8 +118,11 @@ app.on('before-quit', (event) => {
 
 app.whenReady().then(async () => {
   try {
-    const storage = new StorageService(app.getPath('userData'))
-    await storage.init()
+    const appDataDirectory = app.getPath('userData')
+    const portable = app.isPackaged && existsSync(join(dirname(app.getPath('exe')), 'settings-location.json'))
+    const dataDirectory = portable ? join(dirname(app.getPath('exe')), 'Data') : appDataDirectory
+    const storage = new StorageService(dataDirectory)
+    await storage.init(portable ? appDataDirectory : undefined)
     const enginePath = app.isPackaged
       ? join(process.resourcesPath, 'bin', 'sing-box.exe')
       : join(app.getAppPath(), 'resources', 'bin', 'sing-box.exe')

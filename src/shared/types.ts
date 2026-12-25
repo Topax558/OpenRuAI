@@ -69,7 +69,10 @@ export const SUPPORTED_PROCESSES = [
   'godot.exe',
 ]
 
+export type ThemeMode = 'dark' | 'light' | 'system'
+
 export interface AppSettings {
+  theme: ThemeMode
   subscriptionUrl: string
   domains: string[]
   processes: string[]

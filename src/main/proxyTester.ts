@@ -183,7 +183,7 @@ async function requestThroughProxy(port: number, host: string, path: string, sig
         if (status >= 200 && status < 300) resolve(status)
         else reject(new Error(`URL-test status ${status || 'unknown'}.`))
       })
-      socket.end(`GET ${path} HTTP/1.1\r\nHost: ${host}\r\nUser-Agent: OpenRuAI/15.0\r\nConnection: close\r\n\r\n`)
+      socket.end(`GET ${path} HTTP/1.1\r\nHost: ${host}\r\nUser-Agent: OpenRuAI/16.0\r\nConnection: close\r\n\r\n`)
     })
     if (status < 200 || status >= 400) throw new Error('Unexpected URL-test status.')
     return Math.max(1, Math.round(performance.now() - startedAt))
