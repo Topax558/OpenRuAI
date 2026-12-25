@@ -1,0 +1,10 @@
+node_modules/
+out/
+release/
+dist/
+.runtime-check/
+.env
+*.log
+*.local.json
+.DS_Store
+Thumbs.db

@@ -1,0 +1,25 @@
+appId: com.openruai.desktop
+productName: OpenRuAI
+directories:
+  output: release
+files:
+  - out/**/*
+extraResources:
+  - from: resources/icon.png
+    to: icon.png
+  - from: resources/bin
+    to: bin
+asar: true
+npmRebuild: false
+win:
+  icon: resources/icon.ico
+  requestedExecutionLevel: requireAdministrator
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
