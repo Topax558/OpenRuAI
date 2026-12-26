@@ -1,5 +1,6 @@
 import { BrowserWindow, ipcMain, shell } from 'electron'
 import { mkdir } from 'node:fs/promises'
+import { DONATION_URL } from '../shared/config'
 import type { AppSettings } from '../shared/types'
 import { TunnelController } from './controller'
 
@@ -19,6 +20,7 @@ export function registerIpcHandlers(controller: TunnelController): void {
     await openPath(path)
   })
   ipcMain.handle('app:open-data-folder', () => openPath(controller.getPaths().dataDirectory))
+  ipcMain.handle('app:open-donation', () => shell.openExternal(DONATION_URL))
   ipcMain.handle('shell:open-external', async (_event, value: string) => {
     const url = new URL(value)
     if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Разрешены только HTTP(S)-ссылки.')

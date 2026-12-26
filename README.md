@@ -46,7 +46,7 @@ npm run build
 npm run dist
 ```
 
-Готовый файл появится в `release/OpenRuAI Setup 16.0.0.exe`.
+Готовый файл появится в `release/OpenRuAI Setup 16.0.1.exe`.
 
 Для разработки используйте `npm run dev`. Для работы TUN терминал или приложение должны быть запущены от имени администратора.
 

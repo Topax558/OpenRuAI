@@ -1,7 +1,6 @@
 import { Bot, ChevronRight, Heart, Route, ShieldCheck, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { AppPaths, AppSettings, ThemeMode, TunnelState } from '../../shared/types'
-import { DONATION_URL } from '../../shared/config'
 import { AutomationModal } from './components/AutomationModal'
 import { IconButton } from './components/IconButton'
 import { OnboardingModal } from './components/OnboardingModal'
@@ -198,7 +197,7 @@ export default function App() {
             <ShieldCheck size={11} />
             Выбранное — PROXY · Остальное — DIRECT
           </div>
-          <button type="button" className="donation-link" onClick={() => void window.openruai.openExternal(DONATION_URL)}>
+          <button type="button" className="donation-link" onClick={() => void window.openruai.openDonation()}>
             <Heart size={11} /> Поддержать проект
           </button>
         </footer>
