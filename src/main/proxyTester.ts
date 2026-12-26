@@ -12,8 +12,8 @@ import { throwIfAborted } from './abort'
 const execFileAsync = promisify(execFile)
 const TEST_HOST = 'www.gstatic.com'
 const TEST_PATH = '/generate_204'
-const URL_TEST_TIMEOUT = 6500
-const TCP_TEST_TIMEOUT = 5000
+const URL_TEST_TIMEOUT = 1500
+const TCP_TEST_TIMEOUT = 1500
 
 export async function tcpTestProxy(link: string, _enginePath: string, _dataDirectory: string, signal?: AbortSignal): Promise<number> {
   const proxy = parseProxyLink(link)

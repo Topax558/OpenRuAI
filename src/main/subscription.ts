@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto'
+import { readFile, writeFile } from 'node:fs/promises'
 import { hostname, release } from 'node:os'
+import { join } from 'node:path'
 import { decodeSubscriptionText, extractCandidates, isPlaceholderCandidate, type ProxyCandidate } from './subscriptionParser'
 import { tcpTestProxy, urlTestProxy } from './proxyTester'
 import { parseProxyLink } from './singbox/config'
@@ -12,40 +14,72 @@ export class SubscriptionService {
     private readonly onProgress: (message: string) => void,
   ) {}
 
-  async select(url: string, signal?: AbortSignal): Promise<ProxyCandidate> {
+  async select(url: string, signal?: AbortSignal, forceRefresh = false): Promise<ProxyCandidate> {
+    if (!forceRefresh) {
+      const cached = await this.readCached(url)
+      if (cached) {
+        const working = await this.testCandidates([cached], 'Быстрый запуск последнего сервера', tcpTestProxy, signal, 800, 1)
+        if (working.length) return { ...working[0], testMethod: 'tcp' }
+      }
+    }
+
     this.onProgress('Загрузка Happ-подписки…')
     const response = await fetchSubscription(url, signal)
-    const candidates = parseHappSubscription(response).slice(0, 30)
+    const candidates = parseHappSubscription(response).slice(0, 40)
     if (!candidates.length) {
       throw new Error('Подписка не содержит поддерживаемых серверов. Проверьте ссылку и доступ устройства у провайдера.')
     }
+    const tcpWorking = await this.testCandidates(candidates, 'Параллельный TCP-test', tcpTestProxy, signal, 1500, 40)
+    throwIfAborted(signal)
+    if (!tcpWorking.length) throw new Error('Ни один сервер подписки не ответил на TCP-проверку за 1,5 секунды.')
+
+    const fastest = tcpWorking.slice(0, 5)
     const urlWorking = await this.testCandidates(
-      candidates,
-      'URL-test серверов подписки',
-      (link, enginePath, dataDirectory, signal) => urlTestProxy(link, enginePath, dataDirectory, undefined, signal),
+      fastest,
+      'URL-test 5 самых быстрых серверов',
+      (link, enginePath, dataDirectory, testSignal) => urlTestProxy(link, enginePath, dataDirectory, undefined, testSignal),
       signal,
+      1500,
+      5,
     )
     throwIfAborted(signal)
-    if (urlWorking.length) return { ...urlWorking[0], testMethod: 'url' }
+    return urlWorking.length
+      ? { ...urlWorking[0], testMethod: 'url' }
+      : { ...tcpWorking[0], testMethod: 'tcp' }
+  }
 
-    const tcpWorking = await this.testCandidates(candidates, 'TCP fallback серверов подписки', tcpTestProxy, signal)
-    throwIfAborted(signal)
-    if (tcpWorking.length) return { ...tcpWorking[0], testMethod: 'tcp' }
-    throw new Error('Ни один сервер подписки не прошёл HTTP URL-test и TCP-проверку. Подробности записаны в proxy-test.log.')
+  async remember(subscriptionUrl: string, candidate: ProxyCandidate): Promise<void> {
+    await writeFile(join(this.dataDirectory, 'last-server.json'), JSON.stringify({ subscriptionUrl, candidate }), {
+      encoding: 'utf8',
+      mode: 0o600,
+    }).catch(() => undefined)
+  }
+
+  private async readCached(subscriptionUrl: string): Promise<ProxyCandidate | null> {
+    try {
+      const cached = JSON.parse(await readFile(join(this.dataDirectory, 'last-server.json'), 'utf8')) as {
+        subscriptionUrl?: string
+        candidate?: ProxyCandidate
+      }
+      return cached.subscriptionUrl === subscriptionUrl && cached.candidate?.url ? cached.candidate : null
+    } catch {
+      return null
+    }
   }
 
   private async testCandidates(
     candidates: ProxyCandidate[],
     label: string,
     test: (link: string, enginePath: string, dataDirectory: string, signal?: AbortSignal) => Promise<number>,
-    signal?: AbortSignal,
+    signal: AbortSignal | undefined,
+    timeoutMs: number,
+    limit: number,
   ): Promise<ProxyCandidate[]> {
     let completed = 0
     this.onProgress(`${label}: 0/${candidates.length}`)
-    const results = await mapLimit(candidates, 5, async (candidate) => {
+    const results = await mapLimit(candidates, limit, async (candidate) => {
       try {
-        throwIfAborted(signal)
-        const latencyMs = await test(candidate.url, this.enginePath, this.dataDirectory, signal)
+        const latencyMs = await test(candidate.url, this.enginePath, this.dataDirectory, timeoutSignal(timeoutMs, signal))
         return { ...candidate, latencyMs, lastWorkedAt: Date.now() }
       } catch {
         return null
@@ -54,7 +88,9 @@ export class SubscriptionService {
         this.onProgress(`${label}: ${completed}/${candidates.length}`)
       }
     }, signal)
-    return results.filter((candidate): candidate is ProxyCandidate => candidate != null)
+    const settled = await Promise.allSettled(results)
+    return settled.flatMap((result) => result.status === 'fulfilled' ? result.value : [])
+      .filter((candidate): candidate is ProxyCandidate => candidate != null)
       .sort((a, b) => a.latencyMs - b.latencyMs)
   }
 }

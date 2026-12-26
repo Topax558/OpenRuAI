@@ -214,6 +214,7 @@ export class TunnelController {
     this.activeCandidate = candidate
     this.setGateway(candidate)
     await this.engine.start(settings, candidate.url, attempt.signal)
+    await this.subscriptions.remember(settings.subscriptionUrl, candidate)
     if (!this.isAttemptCurrent(attempt)) {
       await this.engine.stopAll()
       return
