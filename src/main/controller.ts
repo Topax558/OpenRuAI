@@ -3,7 +3,7 @@ import type { AppPaths, AppSettings, TunnelState } from '../shared/types'
 import { SUPPORTED_PROCESSES } from '../shared/types'
 import { ProcessMonitor } from './automation'
 import type { ProxyCandidate } from './subscriptionParser'
-import { urlTestProxy } from './proxyTester'
+import { tcpTestProxy, urlTestProxy } from './proxyTester'
 import { SingBoxService } from './singbox/service'
 import { StorageService } from './storage'
 import { SubscriptionService } from './subscription'
@@ -18,6 +18,7 @@ export class TunnelController {
     status: 'disconnected',
     error: null,
     pingMs: null,
+    pingTcpMs: null,
     pingChecking: false,
     manualEnabled: false,
     automationActive: false,
@@ -337,11 +338,14 @@ export class TunnelController {
     const candidate = this.activeCandidate
     const generation = this.connectionGeneration
     const signal = this.connectionAbort?.signal
+    const tcpTask = tcpTestProxy(link, this.engine.enginePath, this.storage.dataDirectory, signal).catch(() => null)
     try {
       if (!candidate) return
       const latencyMs = await urlTestProxy(link, this.engine.enginePath, this.storage.dataDirectory, undefined, signal)
+      const tcpLatencyMs = await tcpTask
       if (!this.isCurrentConnection(link, generation)) return
       this.state.pingMs = latencyMs
+      this.state.pingTcpMs = tcpLatencyMs
       this.state.pingChecking = false
       this.state.gatewayLatencyMs = latencyMs
       const slow = latencyMs > Math.max(1200, candidate.latencyMs * 2.5)
@@ -351,9 +355,11 @@ export class TunnelController {
         : 'Подписка Happ · HTTP URL-test пройден'
       this.publish()
     } catch {
+      const tcpLatencyMs = await tcpTask
       if (!this.isCurrentConnection(link, generation)) return
       this.healthFailures += 1
       this.state.pingMs = null
+      this.state.pingTcpMs = tcpLatencyMs
       this.state.pingChecking = false
       this.state.gatewayLatencyMs = null
       this.state.statusDetail = 'Нет ответа · проверяем соединение'
@@ -392,6 +398,7 @@ export class TunnelController {
     this.state.gatewayCountryCode = candidate.countryCode
     this.state.gatewayLatencyMs = null
     this.state.pingMs = null
+    this.state.pingTcpMs = candidate.tcpLatencyMs ?? (candidate.testMethod === 'tcp' ? candidate.latencyMs : null)
     this.state.pingChecking = true
   }
 
@@ -401,6 +408,7 @@ export class TunnelController {
     this.state.gatewayCountryCode = ''
     this.state.gatewayLatencyMs = null
     this.state.pingMs = null
+    this.state.pingTcpMs = null
     this.state.pingChecking = false
   }
 
