@@ -100,8 +100,8 @@ export function normalizeProcesses(values: string[]): string[] {
     if (typeof raw !== 'string') continue
     let name = raw.trim().replace(/^.*[\\/]/, '')
     if (!name) continue
-    if (!/\.exe$/i.test(name)) name += '.exe'
-    if (!/^[\p{L}\p{N} ._()-]+\.exe$/iu.test(name)) continue
+    if (!/\.(?:exe|com)$/i.test(name)) name += '.exe'
+    if (!/^[\p{L}\p{N} ._()-]+\.(?:exe|com)$/iu.test(name)) continue
     const key = name.toLowerCase()
     if (!processes.has(key)) processes.set(key, name)
   }

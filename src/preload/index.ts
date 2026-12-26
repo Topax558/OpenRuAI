@@ -17,6 +17,7 @@ const api: OpenRuAiApi = {
   hideWindow: () => ipcRenderer.invoke('window:hide'),
   openEngineFolder: () => ipcRenderer.invoke('app:open-engine-folder'),
   openDataFolder: () => ipcRenderer.invoke('app:open-data-folder'),
+  selectExecutable: () => ipcRenderer.invoke('dialog:select-executable'),
   openDonation: () => ipcRenderer.invoke('app:open-donation'),
   openExternal: (url) => ipcRenderer.invoke('shell:open-external', url),
 }

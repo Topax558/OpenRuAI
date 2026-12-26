@@ -1,4 +1,4 @@
-import { Bot, LoaderCircle, Plus } from 'lucide-react'
+import { Bot, FolderOpen, LoaderCircle, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { SUPPORTED_PROCESSES, type AppSettings, type TunnelState } from '../../../shared/types'
 import { Modal } from './Modal'
@@ -20,14 +20,28 @@ export function AutomationModal({ settings, state, onClose, onSave }: Automation
     [...SUPPORTED_PROCESSES, ...selected].map((name) => [name.toLowerCase(), name]),
   ).values()]
 
+  const addExecutable = (name: string) => {
+    const executable = /\.(?:exe|com)$/i.test(name) ? name : `${name}.exe`
+    setSelected((current) => current.some((item) => item.toLowerCase() === executable.toLowerCase())
+      ? current
+      : [...current, executable])
+  }
+
   const addProcess = () => {
-    const name = customProcess.trim()
+    const name = customProcess.trim().replace(/^.*[\\/]/, '')
     if (!name) return
-    const executable = name.toLowerCase().endsWith('.exe') ? name : `${name}.exe`
-    if (!selected.some((item) => item.toLowerCase() === executable.toLowerCase())) {
-      setSelected((current) => [...current, executable])
-    }
+    addExecutable(name)
     setCustomProcess('')
+  }
+
+  const browseExecutable = async () => {
+    setError('')
+    try {
+      const name = await window.openruai.selectExecutable()
+      if (name) addExecutable(name)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause))
+    }
   }
 
   const toggleProcess = (name: string) => {
@@ -88,12 +102,15 @@ export function AutomationModal({ settings, state, onClose, onSave }: Automation
           className="field-input min-w-0 flex-1"
           maxLength={120}
         />
-        <button type="button" onClick={addProcess} disabled={!customProcess.trim()} className="secondary-button px-3" title="Добавить программу">
+        <button type="button" onClick={addProcess} disabled={!customProcess.trim()} className="secondary-button px-3" title="Добавить по имени">
           <Plus size={15} />
+        </button>
+        <button type="button" onClick={() => void browseExecutable()} className="secondary-button px-3" title="Выбрать .exe или .com в проводнике">
+          <FolderOpen size={15} />
         </button>
       </div>
       <p className="mt-3 text-[9px] leading-4 text-slate-500">
-        Выбранные процессы направляются через прокси независимо от их доменов. Список обновляется при включении туннеля и каждые 30 минут. Новую программу можно добавить вручную.
+        Выбранные процессы направляются через прокси независимо от их доменов. Добавьте программу по имени или выберите её .exe / .com файл в проводнике — путь сохраняться не будет.
       </p>
       {error && <div className="form-error">{error}</div>}
       <button type="button" disabled={saving} onClick={() => void save()} className="primary-button mt-4 w-full">

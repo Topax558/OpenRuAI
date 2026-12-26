@@ -11,6 +11,7 @@ export interface OpenRuAiApi {
   hideWindow: () => Promise<void>
   openEngineFolder: () => Promise<void>
   openDataFolder: () => Promise<void>
+  selectExecutable: () => Promise<string | null>
   openDonation: () => Promise<void>
   openExternal: (url: string) => Promise<void>
 }
