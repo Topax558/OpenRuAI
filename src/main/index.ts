@@ -8,6 +8,17 @@ import { StorageService } from './storage'
 app.setName('OpenRuAI')
 app.setAppUserModelId('com.openruai.desktop')
 
+const appDataDirectory = app.getPath('userData')
+const installDirectory = dirname(app.getPath('exe'))
+const portable = app.isPackaged && existsSync(join(installDirectory, 'settings-location.json'))
+const dataDirectory = portable ? join(installDirectory, 'Data') : appDataDirectory
+if (portable) {
+  app.setPath('userData', dataDirectory)
+  app.setPath('cache', join(dataDirectory, 'Cache'))
+  app.setPath('crashDumps', join(dataDirectory, 'CrashDumps'))
+  app.setPath('logs', join(dataDirectory, 'Logs'))
+}
+
 let mainWindow: BrowserWindow | null = null
 let tray: Tray | null = null
 let controller: TunnelController | undefined
@@ -118,9 +129,6 @@ app.on('before-quit', (event) => {
 
 app.whenReady().then(async () => {
   try {
-    const appDataDirectory = app.getPath('userData')
-    const portable = app.isPackaged && existsSync(join(dirname(app.getPath('exe')), 'settings-location.json'))
-    const dataDirectory = portable ? join(dirname(app.getPath('exe')), 'Data') : appDataDirectory
     const storage = new StorageService(dataDirectory)
     await storage.init(portable ? appDataDirectory : undefined)
     const enginePath = app.isPackaged

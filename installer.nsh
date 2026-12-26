@@ -35,6 +35,9 @@ FunctionEnd
     FileOpen $0 "$INSTDIR\settings-location.json" w
     FileWrite $0 '{"storage":"portable"}'
     FileClose $0
+    SetShellVarContext current
+    Delete "$LOCALAPPDATA\openruai-updater\installer.exe"
+    RMDir "$LOCALAPPDATA\openruai-updater"
   ${Else}
     Delete "$INSTDIR\settings-location.json"
   ${EndIf}

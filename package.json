@@ -1,6 +1,6 @@
 {
   "name": "openruai",
-  "version": "16.0.2",
+  "version": "16.3.0",
   "description": "Компактный сплит-туннель для ИИ-сервисов на sing-box",
   "main": "./out/main/index.js",
   "author": "OpenRuAI",
