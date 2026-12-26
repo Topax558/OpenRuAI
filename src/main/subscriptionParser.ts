@@ -15,6 +15,8 @@ export interface ProxyCandidate {
   latencyMs: number
   lastWorkedAt: number
   testMethod?: 'url' | 'tcp'
+  tcpLatencyMs?: number
+  fromCache?: boolean
 }
 
 export function decodeSubscriptionText(subscription: string): string {

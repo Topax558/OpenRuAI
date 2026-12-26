@@ -226,6 +226,40 @@ export class TunnelController {
       : 'Подписка Happ · URL-test пройден'
     this.healthFailures = 0
     this.publish()
+    await this.monitor.refresh()
+    if (candidate.fromCache && this.isAttemptCurrent(attempt)) {
+      void this.compareCachedGateway(settings, candidate, attempt).catch((error) => {
+        if (this.isAttemptCurrent(attempt)) {
+          this.state.statusDetail = `Быстрый сервер сохранён · сравнение не завершено: ${errorMessage(error)}`
+          this.publish()
+        }
+      })
+    }
+  }
+
+  private async compareCachedGateway(settings: AppSettings, cached: ProxyCandidate, attempt: ConnectionAttempt): Promise<void> {
+    this.state.statusDetail = 'Быстрый запуск · сравнение серверов в фоне…'
+    this.publish()
+    const candidate = await this.subscriptions.select(settings.subscriptionUrl, attempt.signal, true)
+    if (!this.isAttemptCurrent(attempt) || !this.wantsConnection()) return
+    const oldLatency = cached.latencyMs
+    const newLatency = candidate.tcpLatencyMs ?? candidate.latencyMs
+    if (candidate.url === cached.url || newLatency >= oldLatency * 0.85 || oldLatency - newLatency < 20) {
+      this.state.statusDetail = 'Последний сервер остаётся оптимальным'
+      this.publish()
+      return
+    }
+    this.state.statusDetail = `Найден сервер быстрее: ${newLatency} мс вместо ${oldLatency} мс`
+    this.activeLink = candidate.url
+    this.activeCandidate = candidate
+    this.setGateway(candidate)
+    this.publish()
+    await this.engine.stopAll()
+    await this.engine.start(settings, candidate.url, attempt.signal)
+    if (!this.isAttemptCurrent(attempt)) return
+    await this.subscriptions.remember(settings.subscriptionUrl, candidate)
+    this.state.statusDetail = `Переключено на более быстрый сервер · ${newLatency} мс`
+    this.publish()
   }
 
   private beginConnection(): ConnectionAttempt {

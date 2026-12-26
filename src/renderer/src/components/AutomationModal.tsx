@@ -1,4 +1,4 @@
-import { Bot, LoaderCircle } from 'lucide-react'
+import { Bot, LoaderCircle, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { SUPPORTED_PROCESSES, type AppSettings, type TunnelState } from '../../../shared/types'
 import { Modal } from './Modal'
@@ -13,11 +13,22 @@ interface AutomationModalProps {
 export function AutomationModal({ settings, state, onClose, onSave }: AutomationModalProps) {
   const [enabled, setEnabled] = useState(settings.automationEnabled)
   const [selected, setSelected] = useState<string[]>(settings.processes)
+  const [customProcess, setCustomProcess] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const available = [...new Map(
-    [...SUPPORTED_PROCESSES, ...settings.processes].map((name) => [name.toLowerCase(), name]),
+    [...SUPPORTED_PROCESSES, ...selected].map((name) => [name.toLowerCase(), name]),
   ).values()]
+
+  const addProcess = () => {
+    const name = customProcess.trim()
+    if (!name) return
+    const executable = name.toLowerCase().endsWith('.exe') ? name : `${name}.exe`
+    if (!selected.some((item) => item.toLowerCase() === executable.toLowerCase())) {
+      setSelected((current) => [...current, executable])
+    }
+    setCustomProcess('')
+  }
 
   const toggleProcess = (name: string) => {
     setSelected((current) => current.some((item) => item.toLowerCase() === name.toLowerCase())
@@ -68,8 +79,21 @@ export function AutomationModal({ settings, state, onClose, onSave }: Automation
           )
         })}
       </div>
+      <div className="mt-3 flex gap-2">
+        <input
+          value={customProcess}
+          onChange={(event) => setCustomProcess(event.target.value)}
+          onKeyDown={(event) => { if (event.key === 'Enter') addProcess() }}
+          placeholder="Другая программа.exe"
+          className="field-input min-w-0 flex-1"
+          maxLength={120}
+        />
+        <button type="button" onClick={addProcess} disabled={!customProcess.trim()} className="secondary-button px-3" title="Добавить программу">
+          <Plus size={15} />
+        </button>
+      </div>
       <p className="mt-3 text-[9px] leading-4 text-slate-500">
-        Выбранные процессы также направляются через прокси независимо от их доменов. Пользовательские имена .exe добавляются в настройках маршрутов.
+        Выбранные процессы направляются через прокси независимо от их доменов. Список обновляется при включении туннеля и каждые 30 минут. Новую программу можно добавить вручную.
       </p>
       {error && <div className="form-error">{error}</div>}
       <button type="button" disabled={saving} onClick={() => void save()} className="primary-button mt-4 w-full">

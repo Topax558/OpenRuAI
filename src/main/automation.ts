@@ -12,12 +12,16 @@ export class ProcessMonitor {
 
   start(): void {
     void this.poll()
-    this.timer = setInterval(() => void this.poll(), 2000)
+    this.timer = setInterval(() => void this.poll(), 30 * 60 * 1000)
   }
 
   stop(): void {
     if (this.timer) clearInterval(this.timer)
     this.timer = null
+  }
+
+  async refresh(): Promise<void> {
+    await this.poll()
   }
 
   private async poll(): Promise<void> {

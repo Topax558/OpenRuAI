@@ -19,7 +19,7 @@ export class SubscriptionService {
       const cached = await this.readCached(url)
       if (cached) {
         const working = await this.testCandidates([cached], 'Быстрый запуск последнего сервера', tcpTestProxy, signal, 800, 1)
-        if (working.length) return { ...working[0], testMethod: 'tcp' }
+        if (working.length) return { ...working[0], testMethod: 'tcp', fromCache: true }
       }
     }
 
@@ -43,9 +43,9 @@ export class SubscriptionService {
       5,
     )
     throwIfAborted(signal)
-    return urlWorking.length
-      ? { ...urlWorking[0], testMethod: 'url' }
-      : { ...tcpWorking[0], testMethod: 'tcp' }
+    const selected = urlWorking.length ? urlWorking[0] : tcpWorking[0]
+    const tcpLatencyMs = tcpWorking.find((candidate) => candidate.url === selected.url)?.latencyMs ?? selected.latencyMs
+    return { ...selected, testMethod: urlWorking.length ? 'url' : 'tcp', tcpLatencyMs, fromCache: false }
   }
 
   async remember(subscriptionUrl: string, candidate: ProxyCandidate): Promise<void> {

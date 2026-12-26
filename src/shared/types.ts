@@ -62,6 +62,10 @@ export const DEFAULT_DOMAINS = [
 export const SUPPORTED_PROCESSES = [
   'Code.exe',
   'Cursor.exe',
+  'Codex.exe',
+  'Claude.exe',
+  'gemini.exe',
+  'opencode.exe',
   'WindowsTerminal.exe',
   'Discord.exe',
   'WhatsApp.exe',
