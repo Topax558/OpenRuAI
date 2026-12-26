@@ -43,9 +43,10 @@ export class SubscriptionService {
       5,
     )
     throwIfAborted(signal)
-    const selected = urlWorking.length ? urlWorking[0] : tcpWorking[0]
+    if (!urlWorking.length) throw new Error('Серверы отвечают на TCP-подключение, но не прошли HTTP URL-test.')
+    const selected = urlWorking[0]
     const tcpLatencyMs = tcpWorking.find((candidate) => candidate.url === selected.url)?.latencyMs ?? selected.latencyMs
-    return { ...selected, testMethod: urlWorking.length ? 'url' : 'tcp', tcpLatencyMs, fromCache: false }
+    return { ...selected, testMethod: 'url', tcpLatencyMs, fromCache: false }
   }
 
   async remember(subscriptionUrl: string, candidate: ProxyCandidate): Promise<void> {

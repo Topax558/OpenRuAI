@@ -39,9 +39,9 @@ export function StatusCard({ state }: { state: TunnelState }) {
             </div>
           )}
         </div>
-        <div className={`flex shrink-0 items-center gap-1 tabular-nums rounded-lg px-2 py-1 font-mono text-[10px] ${state.pingMs !== null ? 'bg-white/5 text-slate-300' : 'text-slate-600'}`} title={state.gatewayName ? 'URL-test до Google через активный шлюз' : 'TCP-пинг до прокси-сервера'}>
+        <div className={`flex shrink-0 items-center gap-1 tabular-nums rounded-lg px-2 py-1 font-mono text-[10px] ${state.pingMs !== null ? 'bg-white/5 text-slate-300' : 'text-slate-600'}`} title="HTTP URL-test до Google через активный шлюз">
           <Wifi size={11} />
-          {state.pingMs !== null ? `${state.pingMs} мс` : '—'}
+          {state.pingMs !== null ? `${state.pingMs} мс` : connected ? state.pingChecking ? 'Проверка…' : 'Нет ответа' : '—'}
         </div>
       </div>
     </section>

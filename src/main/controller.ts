@@ -3,7 +3,7 @@ import type { AppPaths, AppSettings, TunnelState } from '../shared/types'
 import { SUPPORTED_PROCESSES } from '../shared/types'
 import { ProcessMonitor } from './automation'
 import type { ProxyCandidate } from './subscriptionParser'
-import { tcpTestProxy, urlTestProxy } from './proxyTester'
+import { urlTestProxy } from './proxyTester'
 import { SingBoxService } from './singbox/service'
 import { StorageService } from './storage'
 import { SubscriptionService } from './subscription'
@@ -18,6 +18,7 @@ export class TunnelController {
     status: 'disconnected',
     error: null,
     pingMs: null,
+    pingChecking: false,
     manualEnabled: false,
     automationActive: false,
     activeProcesses: [],
@@ -221,11 +222,10 @@ export class TunnelController {
     }
     this.state.status = 'connected'
     this.state.error = null
-    this.state.statusDetail = candidate.testMethod === 'tcp'
-      ? 'Подписка Happ · TCP-соединение доступно'
-      : 'Подписка Happ · URL-test пройден'
+    this.state.statusDetail = 'Подключено · проверка реальной задержки…'
     this.healthFailures = 0
     this.publish()
+    this.scheduleHealthCheck()
     await this.monitor.refresh()
     if (candidate.fromCache && this.isAttemptCurrent(attempt)) {
       void this.compareCachedGateway(settings, candidate, attempt).catch((error) => {
@@ -258,8 +258,10 @@ export class TunnelController {
     await this.engine.start(settings, candidate.url, attempt.signal)
     if (!this.isAttemptCurrent(attempt)) return
     await this.subscriptions.remember(settings.subscriptionUrl, candidate)
-    this.state.statusDetail = `Переключено на более быстрый сервер · ${newLatency} мс`
+    this.state.statusDetail = 'Переключено на более быстрый сервер · проверка задержки…'
     this.publish()
+    if (this.healthTask) void this.healthTask.finally(() => this.scheduleHealthCheck())
+    else this.scheduleHealthCheck()
   }
 
   private beginConnection(): ConnectionAttempt {
@@ -337,29 +339,24 @@ export class TunnelController {
     const signal = this.connectionAbort?.signal
     try {
       if (!candidate) return
-      const result = await urlTestProxy(link, this.engine.enginePath, this.storage.dataDirectory, undefined, signal)
-        .then((latencyMs) => ({ latencyMs, testMethod: 'url' as const }))
-        .catch(async () => ({
-          latencyMs: await tcpTestProxy(link, this.engine.enginePath, this.storage.dataDirectory, signal),
-          testMethod: 'tcp' as const,
-        }))
-      const { latencyMs, testMethod } = result
+      const latencyMs = await urlTestProxy(link, this.engine.enginePath, this.storage.dataDirectory, undefined, signal)
       if (!this.isCurrentConnection(link, generation)) return
       this.state.pingMs = latencyMs
+      this.state.pingChecking = false
       this.state.gatewayLatencyMs = latencyMs
       const slow = latencyMs > Math.max(1200, candidate.latencyMs * 2.5)
       this.healthFailures = slow ? this.healthFailures + 1 : 0
       this.state.statusDetail = slow
         ? 'Пинг вырос · проверяем стабильность'
-        : testMethod === 'tcp'
-          ? 'Шлюз доступен по TCP · HTTP-проверка не прошла'
-          : 'Подписка Happ · URL-test пройден'
+        : 'Подписка Happ · HTTP URL-test пройден'
       this.publish()
     } catch {
       if (!this.isCurrentConnection(link, generation)) return
       this.healthFailures += 1
       this.state.pingMs = null
-      this.state.statusDetail = 'Шлюз не отвечает · проверяем соединение'
+      this.state.pingChecking = false
+      this.state.gatewayLatencyMs = null
+      this.state.statusDetail = 'Нет ответа · проверяем соединение'
       this.publish()
     }
     if (this.healthFailures >= 2) {
@@ -393,8 +390,9 @@ export class TunnelController {
     this.state.gatewayName = candidate.name
     this.state.gatewayCountry = candidate.country || 'Не определена'
     this.state.gatewayCountryCode = candidate.countryCode
-    this.state.gatewayLatencyMs = candidate.latencyMs
-    this.state.pingMs = candidate.latencyMs
+    this.state.gatewayLatencyMs = null
+    this.state.pingMs = null
+    this.state.pingChecking = true
   }
 
   private clearGateway(): void {
@@ -403,6 +401,7 @@ export class TunnelController {
     this.state.gatewayCountryCode = ''
     this.state.gatewayLatencyMs = null
     this.state.pingMs = null
+    this.state.pingChecking = false
   }
 
   private publish(): void {

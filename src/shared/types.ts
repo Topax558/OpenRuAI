@@ -97,6 +97,7 @@ export interface TunnelState {
   status: TunnelStatus
   error: string | null
   pingMs: number | null
+  pingChecking: boolean
   manualEnabled: boolean
   automationActive: boolean
   activeProcesses: string[]
